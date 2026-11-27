@@ -6,13 +6,10 @@ source "$CURRENT_DIR/.envs"
 
 if [[ "$1" == "unlink" ]]; then
     shift
-    cur_ses=$(tmux display-message -p $TMUX_FZF_CLIENT_ARG '#{session_id}')
-    count=0
     for entry in "$@"; do
         [[ "$entry" == *": "* ]] || continue
         # without -k tmux refuses to unlink a window's only link, so nothing gets killed
-        wid=$(tmux display-message -p -t "${entry%%: *}" '#{window_id}' 2>/dev/null) || continue
-        tmux unlink-window -t "$cur_ses:$wid" 2>/dev/null && count=$((count + 1))
+        tmux unlink-window -t "${entry%%: *}" 2>/dev/null
     done
     exit
 fi
