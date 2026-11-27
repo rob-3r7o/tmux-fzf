@@ -4,13 +4,24 @@ CURRENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$CURRENT_DIR/.envs"
 set -e
 
+# Light blue for windows linked into more than one session
+colorize_linked() {
+    local target="$1" text="$2"
+    if [[ "$(tmux display-message -p -t "$target" '#{window_linked}')" == "1" ]]; then
+        printf '\033[94m%s\033[0m' "$text"
+    else
+        printf '%s' "$text"
+    fi
+}
+
 list_favorite_windows() {
     local -a list_options=(-a)
     local -a regular_windows=()
     local -a favorite_windows=()
     local -a client_args=()
     local current_window=""
-    local windows line target details order
+    local windows line target details order prev_session=""
+    local sep=$'\033[90m──────────────────────────────\033[0m'
 
     if [[ -n "$TMUX_FZF_WINDOW_FILTER" ]]; then
         list_options=(-f "$TMUX_FZF_WINDOW_FILTER")
@@ -39,9 +50,13 @@ list_favorite_windows() {
         details="${line#"$target: "}"
         order=$(tmux display-message -p -t "$target" '#{@tmux_fzf_favorite_order}')
         if [[ "$order" =~ ^[0-9]+$ ]]; then
-            favorite_windows+=("$order"$'\t'"$target: ★ $details")
+            favorite_windows+=("$order"$'\t'"$(colorize_linked "$target" "$target: ★ $details")")
         else
-            regular_windows+=("$line")
+            if [[ -n "$prev_session" && "${target%%:*}" != "$prev_session" ]]; then
+                regular_windows+=("$sep")
+            fi
+            prev_session="${target%%:*}"
+            regular_windows+=("$(colorize_linked "$target" "$line")")
         fi
     done <<< "$windows"
 
@@ -51,6 +66,7 @@ list_favorite_windows() {
             cut -f2-
     fi
     if ((${#regular_windows[@]} > 0)); then
+        ((${#favorite_windows[@]} > 0)) && printf '%s\n' "$sep"
         printf '%s\n' "${regular_windows[@]}"
     fi
     printf '[cancel]\n'
