@@ -49,8 +49,8 @@ else
     if [[ "$action" == "kill" ]]; then
         FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window(s). Press TAB to mark multiple items.'"
     elif [[ "$action" == "switch" ]]; then
-        FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window. Ctrl-S toggles favorite.'"
-        window_favorite_options="--no-sort --bind='ctrl-s:execute-silent($CURRENT_DIR/window-favorites.sh toggle {+})+reload($CURRENT_DIR/window-favorites.sh list)+clear-selection' --bind='ctrl-r:ignore'"
+        FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window. Ctrl-S toggles favorite. Ctrl-L links into current session. Ctrl-U unlinks.'"
+        window_favorite_options="--ansi --no-sort --bind='ctrl-s:execute-silent($CURRENT_DIR/window-favorites.sh toggle {+})+reload-sync($CURRENT_DIR/window-favorites.sh list)+clear-selection+refresh-preview' --bind='ctrl-l:become(TMUX_FZF_CLIENT=\"$TMUX_FZF_CLIENT\" $CURRENT_DIR/window-link.sh {+})' --bind='ctrl-u:execute-silent(TMUX_FZF_CLIENT=\"$TMUX_FZF_CLIENT\" $CURRENT_DIR/window-link.sh unlink {+})+reload-sync($CURRENT_DIR/window-favorites.sh list)+clear-selection+refresh-preview' --bind='ctrl-r:ignore'"
     else
         FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window.'"
     fi
@@ -60,7 +60,7 @@ else
     else
         target_origin=$("$CURRENT_DIR/window-favorites.sh" list | eval "$TMUX_FZF_BIN $TMUX_FZF_OPTIONS $TMUX_FZF_PREVIEW_OPTIONS $window_favorite_options")
     fi
-    [[ "$target_origin" == "[cancel]" || -z "$target_origin" ]] && exit
+    [[ "$target_origin" == "[cancel]" || -z "$target_origin" || "$target_origin" != *": "* ]] && exit
     target=$(echo "$target_origin" | sed 's/: .*//')
     if [[ "$action" == "kill" ]]; then
         echo "$target" | sort -r | while IFS= read -r w; do tmux unlink-window -k -t "$w"; done
