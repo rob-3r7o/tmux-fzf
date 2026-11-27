@@ -7,7 +7,9 @@ set -e
 # Light blue for windows linked into more than one session
 colorize_linked() {
     local target="$1" text="$2"
-    if [[ "$(tmux display-message -p -t "$target" '#{window_linked}')" == "1" ]]; then
+    if [[ "$target" == "$current_window" ]]; then
+        printf '\033[91m%s\033[0m' "$text"
+    elif [[ "$(tmux display-message -p -t "$target" '#{window_linked}')" == "1" ]]; then
         printf '\033[94m%s\033[0m' "$text"
     else
         printf '%s' "$text"
@@ -33,10 +35,8 @@ list_favorite_windows() {
         windows=$(tmux list-windows "${list_options[@]}" -F "#S:#{window_index}: $TMUX_FZF_WINDOW_FORMAT")
     fi
 
-    if [[ -z "$TMUX_FZF_SWITCH_CURRENT" ]]; then
-        [[ -n "$TMUX_FZF_CLIENT" ]] && client_args=(-c "$TMUX_FZF_CLIENT")
-        current_window=$(tmux display-message -p "${client_args[@]}" '#S:#I')
-    fi
+    [[ -n "$TMUX_FZF_CLIENT" ]] && client_args=(-c "$TMUX_FZF_CLIENT")
+    current_window=$(tmux display-message -p "${client_args[@]}" '#S:#I')
 
     while IFS= read -r line; do
         [[ -z "$line" ]] && continue
@@ -46,7 +46,6 @@ list_favorite_windows() {
         fi
 
         target="${line%%: *}"
-        [[ "$target" == "$current_window" ]] && continue
         details="${line#"$target: "}"
         order=$(tmux display-message -p -t "$target" '#{@tmux_fzf_favorite_order}')
         if [[ "$order" =~ ^[0-9]+$ ]]; then
