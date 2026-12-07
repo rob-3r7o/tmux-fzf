@@ -50,7 +50,7 @@ else
         FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window(s). Press TAB to mark multiple items.'"
     elif [[ "$action" == "switch" ]]; then
         FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window. Ctrl-S toggles favorite. Ctrl-L links into current session. Ctrl-U unlinks.'"
-        window_favorite_options="--ansi --no-sort --bind='ctrl-s:execute-silent($CURRENT_DIR/window-favorites.sh toggle {+})+reload-sync($CURRENT_DIR/window-favorites.sh list)+clear-selection+refresh-preview' --bind='ctrl-l:become(TMUX_FZF_CLIENT=\"$TMUX_FZF_CLIENT\" $CURRENT_DIR/window-link.sh {+})' --bind='ctrl-u:execute-silent(TMUX_FZF_CLIENT=\"$TMUX_FZF_CLIENT\" $CURRENT_DIR/window-link.sh unlink {+})+reload-sync($CURRENT_DIR/window-favorites.sh list)+clear-selection+refresh-preview' --bind='ctrl-r:ignore'"
+        window_favorite_options="--ansi --no-sort --layout=reverse --bind='ctrl-s:execute-silent($CURRENT_DIR/window-favorites.sh toggle {+})+reload-sync($CURRENT_DIR/window-favorites.sh list)+clear-selection+refresh-preview' --bind='ctrl-l:become(TMUX_FZF_CLIENT=\"$TMUX_FZF_CLIENT\" $CURRENT_DIR/window-link.sh {+})' --bind='ctrl-u:execute-silent(TMUX_FZF_CLIENT=\"$TMUX_FZF_CLIENT\" $CURRENT_DIR/window-link.sh unlink {+})+reload-sync($CURRENT_DIR/window-favorites.sh list)+clear-selection+refresh-preview' --bind='ctrl-r:ignore'"
     else
         FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --header='Select target window.'"
     fi
