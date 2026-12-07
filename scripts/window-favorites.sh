@@ -6,10 +6,10 @@ set -e
 
 # Light blue for windows linked into more than one session
 colorize_linked() {
-    local target="$1" text="$2"
+    local target="$1" text="$2" linked="$3"
     if [[ "$target" == "$current_window" ]]; then
         printf '\033[91m%s\033[0m' "$text"
-    elif [[ "$(tmux display-message -p -t "$target" '#{window_linked}')" == "1" ]]; then
+    elif [[ "$linked" == "1" ]]; then
         printf '\033[94m%s\033[0m' "$text"
     else
         printf '%s' "$text"
@@ -21,8 +21,12 @@ list_favorite_windows() {
     local -a regular_windows=()
     local -a favorite_windows=()
     local -a client_args=()
+    local -a window_lines=()
+    local -a window_metadata=()
     local current_window=""
-    local windows line target details order prev_session=""
+    local windows metadata line target details order prev_session=""
+    local metadata_separator=$'\x1f'
+    local metadata_line metadata_target metadata_values linked index
     local sep=$'\033[90m──────────────────────────────\033[0m'
 
     if [[ -n "$TMUX_FZF_WINDOW_FILTER" ]]; then
@@ -34,11 +38,27 @@ list_favorite_windows() {
     else
         windows=$(tmux list-windows "${list_options[@]}" -F "#S:#{window_index}: $TMUX_FZF_WINDOW_FORMAT")
     fi
+    metadata=$(tmux list-windows "${list_options[@]}" -F "#S:#{window_index}${metadata_separator}#{@tmux_fzf_favorite_order}${metadata_separator}#{window_linked}")
+    if [[ -n "$windows" ]]; then
+        while IFS= read -r line; do
+            window_lines+=("$line")
+        done <<< "$windows"
+    fi
+    if [[ -n "$metadata" ]]; then
+        while IFS= read -r line; do
+            window_metadata+=("$line")
+        done <<< "$metadata"
+    fi
+    if ((${#window_lines[@]} != ${#window_metadata[@]})); then
+        printf 'Window list changed while loading favorites; try again.\n' >&2
+        return 1
+    fi
 
     [[ -n "$TMUX_FZF_CLIENT" ]] && client_args=(-c "$TMUX_FZF_CLIENT")
     current_window=$(tmux display-message -p "${client_args[@]}" '#S:#I')
 
-    while IFS= read -r line; do
+    for ((index = 0; index < ${#window_lines[@]}; index++)); do
+        line="${window_lines[index]}"
         [[ -z "$line" ]] && continue
         if [[ "$line" != *": "* ]]; then
             printf 'Unable to parse tmux window entry: %s\n' "$line" >&2
@@ -47,17 +67,25 @@ list_favorite_windows() {
 
         target="${line%%: *}"
         details="${line#"$target: "}"
-        order=$(tmux display-message -p -t "$target" '#{@tmux_fzf_favorite_order}')
+        metadata_line="${window_metadata[index]}"
+        metadata_target="${metadata_line%%"$metadata_separator"*}"
+        if [[ "$metadata_target" != "$target" ]]; then
+            printf 'Window list changed while loading favorites; try again.\n' >&2
+            return 1
+        fi
+        metadata_values="${metadata_line#*"$metadata_separator"}"
+        order="${metadata_values%%"$metadata_separator"*}"
+        linked="${metadata_values#*"$metadata_separator"}"
         if [[ "$order" =~ ^[0-9]+$ ]]; then
-            favorite_windows+=("$order"$'\t'"$(colorize_linked "$target" "$target: ★ $details")")
+            favorite_windows+=("$order"$'\t'"$(colorize_linked "$target" "$target: ★ $details" "$linked")")
         else
             if [[ -n "$prev_session" && "${target%%:*}" != "$prev_session" ]]; then
                 regular_windows+=("$sep")
             fi
             prev_session="${target%%:*}"
-            regular_windows+=("$(colorize_linked "$target" "$line")")
+            regular_windows+=("$(colorize_linked "$target" "$line" "$linked")")
         fi
-    done <<< "$windows"
+    done
 
     if ((${#favorite_windows[@]} > 0)); then
         printf '%s\n' "${favorite_windows[@]}" |
